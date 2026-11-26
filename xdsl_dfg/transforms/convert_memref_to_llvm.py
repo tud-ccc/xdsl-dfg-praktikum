@@ -30,7 +30,7 @@ def _element_bytes(element: Attribute) -> int:
 
 
 def _nested_array(memref_type: MemRefType) -> Attribute:
-    """The llvm array a memref's shape describes, for a GEP to index through."""
+    """Build a nested LLVM array type for GEP indexing into the memref."""
     shaped: Attribute = memref_type.get_element_type()
     for size in reversed(memref_type.get_shape()):
         shaped = llvm.LLVMArrayType(size, shaped)
@@ -40,7 +40,7 @@ def _nested_array(memref_type: MemRefType) -> Attribute:
 def _as_pointer(
     value: SSAValue, rewriter: PatternRewriter, before: Operation
 ) -> SSAValue:
-    """The pointer behind a memref, materialised rather than assumed."""
+    """Cast the memref value to an LLVM pointer when needed."""
     if isinstance(value.type, llvm.LLVMPointerType):
         return value
     cast = builtin.UnrealizedConversionCastOp.get([value], [PTR])

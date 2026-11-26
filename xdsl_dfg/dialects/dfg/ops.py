@@ -282,27 +282,26 @@ class RemoveUninstantiatedProcess(RewritePattern):
 @irdl_op_definition
 class RegionOp(_DFGNodeOp):
     """
-    A dataflow graph: the channels, and the processes instantiated on them.
-    Like a process, it is a module-level symbol with ports.
+    A module-level symbol that defines a dataflow graph with ports, channels,
+    and process instances.
 
-    TODO (Task 1): complete this operation, with `ProcessOp` above as the
-    reference. `parse` and `print` are given; they show which fields and which
-    builder the rest of the code expects.
-    Check: `xdsl-dfg build examples/arithmetic/arith.mlir --emit ir` prints the
-    module back.
+    TODO (Task 1): Complete `RegionOp` using `ProcessOp` as a reference.
+    The provided `parse` and `print` methods show which fields and constructor
+    arguments the operation needs.
+
+    From the repository root, run
+    `xdsl-dfg build examples/arithmetic/arith.mlir --emit ir` and check that it
+    prints the module, including the `dfg.region` and its ports.
     """
 
     name = "dfg.region"
 
-    # TODO (Task 1.1): declare the traits. A region
-    #   - cannot use the values defined outside of it,
-    #   - sits directly in the module,
-    #   - needs no terminator at the end of its body,
-    #   - is a symbol, known by its name.
-    # Unlike a process, it has no canonicalization patterns.
+    # TODO (Task 1.1): Declare the traits for a module-level symbol that is
+    # isolated from above and whose body has no required terminator.
+    # Omit the process canonicalization trait.
     traits = traits_def()
 
-    # TODO (Task 1.2): declare the properties `sym_name` and `function_type`,
+    # TODO (Task 1.2): Declare the properties `sym_name` and `function_type`,
     # and the region `body`.
 
     def __init__(
@@ -311,15 +310,15 @@ class RegionOp(_DFGNodeOp):
         function_type: FunctionType,
         region: Region | None = None,
     ):
-        # TODO (Task 1.3): build the operation.
-        #   - `sym_name` may come as a `str`; store it as a `StringAttr`.
-        #   - Without a `region`, create one whose entry block takes one
-        #     argument per port, the inputs first.
+        # TODO (Task 1.3): Build the operation. If `sym_name` is a `str`, convert
+        # it to `StringAttr`. If `region` is None, create a region with one entry
+        # block argument per port in `function_type`, with inputs first.
         raise NotImplementedError("Task 1.3: 'dfg.region' cannot be built yet")
 
     @property
     def _port_values(self) -> Sequence[SSAValue]:
-        # TODO (Task 1.4): return the SSA values of the ports, the inputs first.
+        # TODO (Task 1.4): Return the entry block arguments in port order,
+        # with inputs first.
         # `_DFGNodeOp` derives `input_ports` and `output_ports` from them.
         raise NotImplementedError("Task 1.4: 'dfg.region' has no port values yet")
 
@@ -391,10 +390,8 @@ class RegionOp(_DFGNodeOp):
         )
 
     def verify_(self) -> None:
-        # TODO (Task 1.5): verify the operation.
-        #   - Check the ports with `_verify_node_ports`.
-        #   - Reject an empty body with a `VerifyException`.
-        # A region holds no `dfg.loop`, so there is nothing to count here.
+        # TODO (Task 1.5): Check the ports with `_verify_node_ports` and raise
+        # `VerifyException` for an empty body. `dfg.loop` belongs to `dfg.process`.
         raise NotImplementedError("Task 1.5: 'dfg.region' is not verified yet")
 
 

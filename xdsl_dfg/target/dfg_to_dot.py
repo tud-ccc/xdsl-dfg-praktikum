@@ -1,8 +1,8 @@
 """
-Translate the dfg graphs of a module to Graphviz dot.
-Every `dfg.region` nobody instantiates becomes a digraph: a process instance is
-a box, a channel an edge, and an instantiated region a nested cluster reached
-through its ports.
+Translate a module's dataflow graphs to Graphviz DOT. Each uninstantiated
+`dfg.region` becomes a digraph with boxes for process instances and edges for
+channels. An instantiated region becomes a nested cluster connected through
+its ports.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ class _DotEmitter:
         self.taken: set[str] = set()
 
     def _fresh(self, stem: str) -> str:
-        """`stem` under the lowest number nothing else in the digraph has."""
+        """Append the lowest available numeric suffix to `stem`."""
         number = 0
         while (name := f"{stem}_{number}") in self.taken:
             number += 1
@@ -50,8 +50,7 @@ class _DotEmitter:
     def cluster(
         self, region: RegionOp, stack: tuple[str, ...] = ()
     ) -> tuple[list[str], list[str]]:
-        """The cluster of one instance of `region`, and the nodes standing for
-        its ports, inputs first."""
+        """Return a cluster for `region` and its port nodes, with inputs first."""
         name = region.node_name
         if name in stack:
             raise ValueError(f"@{name} instantiates itself")

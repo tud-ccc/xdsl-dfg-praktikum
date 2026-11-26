@@ -38,7 +38,7 @@ def _complete_passes(prefix: str, **_: object) -> list[str]:
 
 
 class _HelpFormatter(argparse.HelpFormatter):
-    """Keeps explicit line breaks in help text, still wrapping each line"""
+    """Wrap each line of help text while preserving explicit line breaks."""
 
     def _split_lines(self, text: str, width: int) -> list[str]:
         return [
@@ -110,7 +110,7 @@ def _emit(text: str, output: Path | None) -> None:
 
 
 def _print_pipelines() -> None:
-    """List what this project defines; xDSL's own passes are nameable too."""
+    """List project pipelines and passes, then count the available xDSL passes."""
     for title, registry in (("pipelines", PIPELINES), ("passes", DFG_PASSES)):
         print(f"{title}:")
         for name in sorted(registry):
@@ -125,8 +125,8 @@ def _run_build(args: argparse.Namespace) -> int:
     if args.source is None:
         raise ValueError("no input file")
 
-    # Left unsaid, the pipeline is whatever the requested output needs: nothing
-    # to look at the ir or its graph, the whole lowering to get past it.
+    # By default, emit IR or DOT directly and lower the module for LLVM IR or
+    # an executable.
     spec = args.passes
     if spec is None:
         spec = "" if args.emit in ("ir", "dot") else DEFAULT_PIPELINE
@@ -157,7 +157,7 @@ def _run_build(args: argparse.Namespace) -> int:
 
 
 def _describe(err: BaseException) -> str:
-    """What to print for an error, for the case where it says nothing itself."""
+    """Use the exception type and location when its message is empty."""
     if message := str(err):
         return message
     frame = traceback.extract_tb(err.__traceback__)[-1]

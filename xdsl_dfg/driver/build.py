@@ -41,8 +41,7 @@ __all__ = [
     "compile_llvm_ir",
 ]
 
-# xDSL's own linalg passes need methods its linalg ops do not implement; the
-# bodies go on before any pass can reach them.
+# Install the indexing methods needed by xDSL's linalg passes before running them.
 install_linalg_indexing_maps()
 
 DFG_PASSES: dict[str, Callable[[], type[ModulePass]]] = {
@@ -59,7 +58,7 @@ PIPELINES: dict[str, Callable[[], type[ModulePass]]] = {
 UPSTREAM_PASSES: dict[str, Callable[[], type[ModulePass]]] = get_all_passes()
 
 DEFAULT_PIPELINE = LowerDFGToLLVMPass.name
-"""What a build runs when the command line does not say: the whole lowering."""
+"""The default lowering pipeline for LLVM IR and executable output."""
 
 PASSES: dict[str, Callable[[], type[ModulePass]]] = {
     **UPSTREAM_PASSES,
@@ -69,7 +68,7 @@ PASSES: dict[str, Callable[[], type[ModulePass]]] = {
 
 
 def context() -> Context:
-    """A context holding the dfg dialect on top of everything xDSL ships."""
+    """Register the upstream dialects and load builtin and dfg."""
     ctx = Context()
     for name, dialect in get_all_dialects().items():
         ctx.register_dialect(name, dialect)
@@ -105,8 +104,7 @@ def render(module: ModuleOp) -> str:
 def emit_llvm_ir(module: ModuleOp, target_triple: str | None = None) -> str:
     """Translate an llvm-dialect module into LLVM IR text.
 
-    Only the llvm dialect can be translated, so anything the lowering pipeline
-    has left behind is reported here rather than deep inside the backend.
+    Report any remaining non-LLVM operations before invoking the backend.
     """
     untranslatable = sorted(
         {

@@ -1,4 +1,4 @@
-// kpn_runtime.h -- C ABI for the CPU dataflow (KPN) runtime.
+// C ABI for the CPU dataflow (KPN) runtime.
 
 #ifndef KPN_RUNTIME_H
 #define KPN_RUNTIME_H
@@ -28,11 +28,11 @@ void* kpn_token_alloc(int64_t size);
 void kpn_token_free(void* token);
 // Register a process
 void kpn_spawn(void (*body)(void*), void* ctx);
-// Run processes, pass 0 to let the runtime pick.
+// Run the registered processes. Pass 0 for an automatic worker count.
 void kpn_run(int32_t num_threads);
 // Cumulative token counts on a channel
 void kpn_chan_stats(kpn_chan* ch, int64_t* pushed, int64_t* pulled);
-// Register a process under a name, and record its firings
+// Register a named process so the runtime can record its firings.
 void kpn_spawn_named(void (*body)(void*), void* ctx, const char* name);
 // Bracket one firing
 void kpn_fire_begin(void);

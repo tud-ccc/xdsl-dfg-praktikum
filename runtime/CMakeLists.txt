@@ -32,7 +32,7 @@ set_target_properties(kpn_runtime PROPERTIES
     CXX_VISIBILITY_PRESET hidden
     VISIBILITY_INLINES_HIDDEN ON)
 
-# The C ABI entry points must survive the hidden-visibility default above.
+# Keep the C ABI entry points visible to callers.
 target_compile_definitions(kpn_runtime PRIVATE KPN_BUILDING_RUNTIME=1)
 target_compile_options(kpn_runtime PRIVATE
     $<$<CXX_COMPILER_ID:GNU,Clang>:-fvisibility=default>)

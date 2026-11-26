@@ -51,7 +51,7 @@ struct task {
     void* ctx;
     const char* name;
 };
-// Registration list, filled by kpn_spawn and drained by kpn_run
+// Pending tasks registered by kpn_spawn or kpn_spawn_named and drained by kpn_run.
 std::vector<task> g_tasks;
 
 // Keeps worker threads alive while fibers are still running
@@ -93,7 +93,7 @@ std::int64_t now()
         .count();
 }
 
-// Fiber-local, not thread-local: work stealing migrates fibers between threads.
+// Keep state with the fiber as work stealing moves it between threads.
 fb::fiber_specific_ptr<fiber_state> &state_slot()
 {
     static fb::fiber_specific_ptr<fiber_state> slot;
@@ -184,8 +184,8 @@ std::string json_string(const std::string &s)
     return out + "\"";
 }
 
-// Chrome trace event format, for ui.perfetto.dev or chrome://tracing: one
-// track per node, one slice per firing.
+// Write a Chrome trace with one track per node and one slice per firing.
+// Open it in ui.perfetto.dev or chrome://tracing.
 void write_trace(const char* path)
 {
     std::FILE* f = std::fopen(path, "w");
@@ -262,16 +262,16 @@ void kpn_push(kpn_chan* ch, void* token)
 
 void kpn_fire_begin(void)
 {
-    // TODO (Task 3.5): start timing a firing. `current_node()` is the record
-    // of the calling process, or nullptr if it is not observed. Mark the node
-    // as `in_firing` and keep `now()` as its `begin`.
+    // TODO (Task 3.5): Use `current_node()` to get the calling process's node.
+    // Return if it is `nullptr`. Store `now()` in `begin` and set `in_firing`.
 }
 
 void kpn_fire_end(void)
 {
-    // TODO (Task 3.5): stop timing the firing, unless none was begun. Add the
-    // time since `begin` to `busy`, count the firing in `firings`, and clear
-    // `in_firing`. When `g_profile` is set, also append the firing to `log`.
+    // TODO (Task 3.5): Return if there is no current node or `in_firing` is false.
+    // Add the elapsed time since `begin` to `busy`, increment `firings`, and
+    // clear `in_firing`. If `g_profile` is set, append the start and end times
+    // to `log`.
     // Rebuild the runtime with `pip install -e .` afterwards.
 }
 

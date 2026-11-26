@@ -1,7 +1,7 @@
-"""What this project adds to xDSL's llvm dialect.
+"""Project-specific passes for xDSL's llvm dialect.
 
-Not a dialect of its own: llvm comes from xDSL, and what lives here are the
-transforms this compiler needs over it that xDSL does not carry.
+`AddFileHostPass` generates the executable entry point and connects the graph
+to its input and output files.
 """
 
 from .transforms.llvm_add_file_host import AddFileHostPass

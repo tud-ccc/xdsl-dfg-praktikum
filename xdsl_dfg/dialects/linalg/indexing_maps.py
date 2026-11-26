@@ -1,4 +1,4 @@
-"""Fill in the linalg indexing maps that xDSL declares but never implements."""
+"""Provide missing linalg indexing maps and iterator types for xDSL."""
 
 import inspect
 import textwrap
@@ -214,8 +214,7 @@ def _fill_iterators(self: FillOp) -> ArrayAttr[IteratorTypeAttr]:
 
 
 def _select_maps(self: SelectOp) -> Sequence[AffineMap]:
-    """Elementwise over four operands of one shape: condition, both arms and
-    the destination, each walking the loop nest the same way."""
+    """Use the same identity map for the condition, both arms, and destination."""
     identity = AffineMap.identity(_destination_rank(self))
     return (identity,) * (len(self.inputs) + len(self.outputs))
 
@@ -252,7 +251,7 @@ def _is_stub(method: Any) -> bool:
 
 
 def install() -> list[str]:
-    """Patch the missing implementations"""
+    """Install replacements for upstream methods that are still stubs."""
     installed: list[str] = []
     for owner, name, implementation in _PATCHES:
         if not _is_stub(getattr(owner, name)):

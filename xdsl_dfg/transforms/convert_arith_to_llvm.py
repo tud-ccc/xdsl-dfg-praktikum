@@ -22,7 +22,7 @@ from xdsl.pattern_rewriter import (
 )
 
 INDEX_WIDTH = i64
-"""What `index` becomes: as wide as a pointer, and what a GEP index wants."""
+"""Lower `index` to `i64`, the assumed pointer width for GEP indices."""
 
 
 def _machine_type(attr: Attribute) -> Attribute:
@@ -48,7 +48,7 @@ class ConstantLowering(RewritePattern):
 
 
 class BinaryLowering(RewritePattern):
-    """The arithmetic that is a rename once index has become an integer."""
+    """Replace arithmetic ops with their LLVM equivalents after index conversion."""
 
     EQUIVALENT: dict[type[Operation], Callable[[SSAValue, SSAValue], Operation]] = {
         arith.AddiOp: llvm.AddOp,
@@ -84,7 +84,7 @@ class MaximumfLowering(RewritePattern):
 
 
 def _retype_index_values(module: ModuleOp) -> None:
-    """Give everything of index type its machine type, ahead of any rewrite."""
+    """Convert index-typed results and block arguments before lowering ops."""
     for op in module.walk():
         for result in tuple(op.results):
             if isinstance(result.type, IndexType):

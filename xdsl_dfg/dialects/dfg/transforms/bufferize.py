@@ -1,7 +1,6 @@
 """
-Bufferize a dfg module without leaving xDSL.
-The dfg ports and the tokens travelling through them are converted alongside,
-so a channel carrying a tensor ends up carrying the buffer holding it.
+Bufferize a dfg module in xDSL. Convert tensor port and token types to memrefs
+so channels carry buffers.
 """
 
 from xdsl.context import Context
@@ -51,7 +50,7 @@ DFG_OPS: tuple[type[Operation], ...] = (
 
 
 def _buffer_type(typ: Attribute) -> Attribute:
-    """The memref standing in for a tensor type, other types unchanged."""
+    """Convert tensor types to memrefs and pass through other types."""
     if isinstance(typ, TensorType):
         return MemRefType(typ.get_element_type(), typ.get_shape())
     if isinstance(typ, UnrankedTensorType):
@@ -71,7 +70,7 @@ def _overwritable(value: SSAValue, op: Operation) -> bool:
 
 
 class PortTensorToMemRef(TypeConversionPattern):
-    """Tensor to memref, on the dfg operations only"""
+    """Convert ranked tensor types on dfg operations to memrefs."""
 
     @attr_type_rewrite_pattern
     def convert_type(self, typ: TensorType) -> MemRefType:
@@ -85,7 +84,7 @@ class UnrankedPortTensorToMemRef(TypeConversionPattern):
 
 
 class EmptyToAlloc(RewritePattern):
-    """`tensor.empty` is a shape materialiser."""
+    """Lower a static `tensor.empty` to a buffer allocation."""
 
     @op_type_rewrite_pattern
     def match_and_rewrite(self, op: tensor.EmptyOp, rewriter: PatternRewriter) -> None:
@@ -115,8 +114,8 @@ class LinalgToBuffers(RewritePattern):
             if _overwritable(out, op):
                 buffers.append(out)
                 continue
-            # Someone further on still reads what this op would overwrite, so
-            # it accumulates into a private copy instead.
+            # Keep the original buffer available to other users by writing
+            # into a private copy.
             fresh = memref.AllocOp([], [], out.type)
             rewriter.insert_op(
                 [fresh, memref.CopyOp(out, fresh)], InsertPoint.before(op)
@@ -155,8 +154,7 @@ def _hoist_constants(module: ModuleOp) -> None:
         )
         Rewriter.replace_op(op, memref.GetGlobalOp(symbol, buffer_type))
 
-    # At the top, ahead of everything reading them, and in the order they were
-    # met rather than reversed.
+    # Insert the globals before their uses in the order they were collected.
     if globals:
         Rewriter.insert_op(globals, InsertPoint.at_start(module.body.block))
 
@@ -173,8 +171,8 @@ class DFGBufferizePass(ModulePass):
     name = "dfg-bufferize"
 
     def apply(self, ctx: Context, op: ModuleOp) -> None:
-        # Allocations first: the linalg rewrite only fires once its `outs`
-        # operand is already a buffer.
+        # Allocate buffers before rewriting linalg ops, which require memrefs
+        # for their `outs` operands.
         _hoist_constants(op)
         PatternRewriteWalker(EmptyToAlloc()).rewrite_module(op)
         PatternRewriteWalker(

@@ -23,8 +23,8 @@ OUTPUT_BYTES = "dfg.output_token_bytes"
 KPN_OK = 0
 
 BOUNDARY_DEPTH = 4
-# Picked, not derived: a channel inside the graph states its own depth, but
-# these correspond to ports of the region and nothing in the IR gives one..
+# The pass sets the depth for channels attached to region ports. Internal
+# channels can specify a depth in the IR.
 
 EXTERNAL: dict[str, tuple[tuple[Attribute, ...], Attribute]] = {
     "kpn_token_alloc": ((i64,), PTR),
@@ -76,7 +76,7 @@ def _is_null(file: SSAValue, into: Block, predicate: Predicate) -> SSAValue:
 
 
 def _source(name: str, path: str, token_bytes: int) -> llvm.FuncOp:
-    """A file into a channel, one token per whole read, closing at the end."""
+    """Generate a file source that sends one token per full read, then closes."""
     entry = Block(arg_types=[PTR])
     loop, push, eof, close = Block(), Block(), Block(), Block()
     channel = llvm.LoadOp(entry.args[0], PTR)
@@ -86,8 +86,7 @@ def _source(name: str, path: str, token_bytes: int) -> llvm.FuncOp:
     one = _const(1, i64)
     size = _const(token_bytes, i64)
     entry.add_ops([one, size])
-    # A file that will not open is an empty stream: close, and let the graph
-    # wind down of its own accord.
+    # If opening the input file fails, close the channel as for an empty stream.
     entry.add_op(llvm.CondBrOp(failed, close, [], loop, []))
 
     token = llvm.CallOp("kpn_token_alloc", size.results[0], return_type=PTR)
@@ -108,7 +107,7 @@ def _source(name: str, path: str, token_bytes: int) -> llvm.FuncOp:
         [llvm.CallOp("kpn_push", channel.results[0], token.results[0]), llvm.BrOp(loop)]
     )
 
-    # The token of the read that came up short never reaches a channel.
+    # Free the unsent token after a short read.
     eof.add_ops(
         [
             llvm.CallOp("kpn_token_free", token.results[0]),
@@ -127,7 +126,7 @@ def _source(name: str, path: str, token_bytes: int) -> llvm.FuncOp:
 
 
 def _sink(name: str, path: str, token_bytes: int) -> llvm.FuncOp:
-    """A channel into a file, until the stream ends."""
+    """Generate a sink that drains a channel into a file."""
 
     entry = Block(arg_types=[PTR])
     loop, take, emit, drop, done = Block(), Block(), Block(), Block(), Block()
@@ -147,7 +146,7 @@ def _sink(name: str, path: str, token_bytes: int) -> llvm.FuncOp:
     more = llvm.ICmpOp(status.results[0], ok.results[0], EQ)
     loop.add_ops([status, more, llvm.CondBrOp(more.results[0], take, [], done, [])])
 
-    # An output file that would not open must not stop the pulling
+    # Keep draining the channel if opening the output file failed.
     token = llvm.LoadOp(slot.results[0], PTR)
     take.add_ops([token, llvm.CondBrOp(writable, emit, [], drop, [])])
 
@@ -178,7 +177,7 @@ def _sink(name: str, path: str, token_bytes: int) -> llvm.FuncOp:
 
 
 def _main(entry_point: str, hosts: list[str], depth: int) -> llvm.FuncOp:
-    """Create the graph's own channels, spawn the hosts, and call in."""
+    """Generate `main` to create port channels, spawn the hosts, and run the graph."""
 
     block = Block()
     size = _const(depth, i64)
@@ -237,7 +236,7 @@ def _declare(module: ModuleOp) -> None:
 
 
 def _entry_point(module: ModuleOp) -> llvm.FuncOp | None:
-    """The graph's entry point is whichever function carries the port record."""
+    """Find the graph entry point by its `dfg.input_token_bytes` attribute."""
     for op in module.body.block.ops:
         if isinstance(op, llvm.FuncOp) and INPUT_BYTES in op.attributes:
             return op
@@ -253,7 +252,7 @@ def _sizes(func: llvm.FuncOp, name: str) -> list[int]:
 
 
 def _file_name(stem: str, index: int, count: int) -> str:
-    """A lone port gets the plain name; several are numbered."""
+    """Add a numeric suffix to the file stem when there are multiple ports."""
     return f"{stem}.bin" if count == 1 else f"{stem}{index}.bin"
 
 
@@ -295,6 +294,6 @@ class AddFileHostPass(ModulePass):
             InsertPoint.at_end(op.body.block),
         )
 
-        # Read, and so no longer anything the backend should have to carry.
+        # Drop the port metadata now that the file hosts have been generated.
         del entry_point.attributes[INPUT_BYTES]
         del entry_point.attributes[OUTPUT_BYTES]

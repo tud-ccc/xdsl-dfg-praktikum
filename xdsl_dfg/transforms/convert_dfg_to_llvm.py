@@ -1,23 +1,27 @@
 """
-Lower the dfg dialect to the llvm dialect, as calls into the KPN runtime.
+Lower the dfg dialect to the llvm dialect and emit calls to the KPN runtime.
 
-TODO (Task 2): create the missing calls to the runtime. Each one is marked with
-`TODO (Task 2.x)`, in front of a `raise` that it replaces. The other calls are
-left in place as examples: `kpn_pull`, `kpn_token_alloc` and `kpn_token_free`
-in `_lower_process`, and `kpn_chan_create` in `_lower_region`. What a runtime
-function takes and returns is in the table below and in
-`runtime/include/kpn_runtime.h`.
-Check: `xdsl-dfg build examples/arithmetic/arith.mlir`, then run `./arith` in
-`examples/arithmetic`; `output.bin` must stay as it is.
+TODO (Task 2): Replace each `raise` at a `TODO (Task 2.x)` with the missing
+runtime call. Use `kpn_pull`, `kpn_token_alloc`, and `kpn_token_free` in
+`_lower_process` and `kpn_chan_create` in `_lower_region` as examples. See
+`RUNTIME` and `runtime/include/kpn_runtime.h` for the signatures.
 
-TODO (Task 3): make the attribute `dfg.observe` instrument the program. It may
-sit on a `dfg.region`, a `dfg.process` or a `dfg.instantiate`, and every
-instance it covers is recorded: registered under a name with `kpn_spawn_named`
-instead of `kpn_spawn`, and each of its firings bracketed by `kpn_fire_begin`
-and `kpn_fire_end`. The places are marked `TODO (Task 3.x)`, here and in
-`runtime/src/kpn_runtime.cpp`; until Task 3.1 is done the attribute is ignored.
-Check: `./arith` also prints one line per node, with how often it fired and
-how long it was busy.
+From the repository root, run `xdsl-dfg build examples/arithmetic/arith.mlir`.
+Put an `input.bin` containing binary `f32` values in `examples/arithmetic`,
+then run `./arith` there. Check that `output.bin` contains the result of
+`(2*x + x*x) + (0 - x)` for each input `x`.
+
+TODO (Task 3): Use `dfg.observe` to record an instance when the attribute is
+present on its `dfg.instantiate`, its `dfg.process`, or its enclosing
+`dfg.region`. Register observed instances with `kpn_spawn_named` and use
+`kpn_spawn` for unobserved instances. Bracket each observed firing with
+`kpn_fire_begin` and `kpn_fire_end`. Task 3.1 enables attribute lookup. The
+remaining `TODO (Task 3.x)` markers are in this file and in
+`runtime/src/kpn_runtime.cpp`.
+
+Rebuild and rerun `./arith` with the same input. Check that `output.bin` matches
+the uninstrumented result and that the summary on stderr reports the firing
+count and busy time for each observed node.
 """
 
 from dataclasses import dataclass
@@ -124,10 +128,9 @@ def _string(name: str, text: str) -> llvm.GlobalOp:
 
 
 def _recorded(instance: InstantiateOp) -> bool:
-    """An instance is recorded if it, its process or its region asks."""
-    # TODO (Task 3.1): return whether `OBSERVE` is among the attributes of the
-    # instance, of the process it instantiates, or of the region it sits in.
-    # `SymbolTable.lookup_symbol` finds the process, `parent_op` the region.
+    # TODO (Task 3.1): Check for `OBSERVE` on the instance, its callee, or its
+    # enclosing region. Use `SymbolTable.lookup_symbol` to find the callee and
+    # `parent_op` to find the region.
     return False
 
 
@@ -139,16 +142,15 @@ def _label(instance: InstantiateOp) -> str:
 
 
 def _declare_runtime(module: ModuleOp, observed: bool) -> None:
-    """Declare whatever of the C ABI this module does not already declare."""
+    """Add the missing runtime declarations to the module."""
     declared = {
         op.sym_name.data for op in module.body.block.ops if isinstance(op, llvm.FuncOp)
     }
     wanted = dict(RUNTIME)
     if observed:
-        # TODO (Task 3.2): also declare what observing calls: `kpn_spawn_named`,
-        # `kpn_fire_begin` and `kpn_fire_end`. Write their signatures down the
-        # way `RUNTIME` does, from `runtime/include/kpn_runtime.h`, and add
-        # them to `wanted`.
+        # TODO (Task 3.2): Add `kpn_spawn_named`, `kpn_fire_begin`, and
+        # `kpn_fire_end` to `wanted`. Use the signatures in
+        # `runtime/include/kpn_runtime.h` and the format used by `RUNTIME`.
         raise NotImplementedError("Task 3.2: the observing functions are not declared")
     missing = [
         llvm.FuncOp(
@@ -164,9 +166,10 @@ def _declare_runtime(module: ModuleOp, observed: bool) -> None:
 
 
 def _lower_process(process: ProcessOp, observed: bool) -> llvm.FuncOp:
-    """A process becomes a function over its context pointer.
-    The loop is converted three blocks: pull and test, work,
-    and the close that end of stream falls through to.
+    """Lower a process to a function that takes a context pointer.
+
+    The `guard` block pulls input tokens, `work` executes one firing, and
+    `done` closes the output channels at end of stream.
     """
     loop = next(op for op in process.body.block.ops if isinstance(op, LoopOp))
     ports = process.body.block.args
@@ -178,7 +181,7 @@ def _lower_process(process: ProcessOp, observed: bool) -> llvm.FuncOp:
     done = Block()
     ctx = entry.args[0]
 
-    # Unpack the context, one handle per port, inputs before outputs.
+    # Load one channel handle per port from the context, with inputs first.
     handles: list[SSAValue] = []
     for index in range(len(ports)):
         load = llvm.LoadOp(_slot_of(ctx, index, entry), PTR)
@@ -198,7 +201,7 @@ def _lower_process(process: ProcessOp, observed: bool) -> llvm.FuncOp:
         slots.append(alloca.results[0])
     entry.add_op(llvm.BrOp(guard))
 
-    # The guard: every input must still be delivering for the body to run.
+    # Enter `work` only when every pull returns `KPN_OK`.
     equal = IntegerAttr(llvm.ICmpPredicateFlag.EQ.to_int(), i64)
     alive: SSAValue | None = None
     for channel, slot in zip(inputs, slots):
@@ -214,13 +217,11 @@ def _lower_process(process: ProcessOp, observed: bool) -> llvm.FuncOp:
     assert alive is not None, "a process with no input port never terminates"
     guard.add_op(llvm.CondBrOp(alive, work, [], done, []))
 
-    # The body, with its pulls and pushes replaced in place. What the token
-    # pointer means depends on what the port carries: shaped data *is* the
-    # buffer, so the body reads it through a cast, while a scalar sits behind
-    # the pointer and has to be loaded out of it.
+    # Cast the token pointer to the shaped type for buffer tokens. For scalar
+    # tokens, load the value from the pointer.
     if observed:
-        # TODO (Task 3.3): open the firing with `kpn_fire_begin`. Add the call
-        # to `work`.
+        # TODO (Task 3.3): Emit `kpn_fire_begin` at the start of `work`, after
+        # the input pulls in `guard`.
         raise NotImplementedError("Task 3.3: 'kpn_fire_begin' is not called")
 
     raw_token: dict[SSAValue, SSAValue] = {}
@@ -259,28 +260,25 @@ def _lower_process(process: ProcessOp, observed: bool) -> llvm.FuncOp:
                 fresh = llvm.CallOp("kpn_token_alloc", size, return_type=PTR)
                 work.add_ops([size, fresh, llvm.StoreOp(op.token, fresh.results[0])])
                 token = fresh.results[0]
-            # TODO (Task 2.1): push `token` into `channel` with `kpn_push`. Add
-            # the call to `work`.
+            # TODO (Task 2.1): Emit `kpn_push` in `work` with `channel` and `token`.
             raise NotImplementedError("Task 2.1: 'kpn_push' is not called")
             op.erase()
         else:
             work.add_op(op)
 
-    # Whatever was pulled and not passed on ends its liveness here. A scalar
-    # never is: what a push sent onward was a token of its own.
+    # Free input tokens still owned by this process. Each scalar push allocates
+    # a new token, so the original scalar token is always freed here.
     for port, view in pulled_by_port.items():
         if view not in pushed:
             work.add_op(llvm.CallOp("kpn_token_free", raw_token[port]))
     if observed:
-        # TODO (Task 3.3): close the firing with `kpn_fire_end`. Add the call
-        # to `work`.
+        # TODO (Task 3.3): Emit `kpn_fire_end` at the end of `work`, before the
+        # branch back to `guard`.
         raise NotImplementedError("Task 3.3: 'kpn_fire_end' is not called")
     work.add_op(llvm.BrOp(guard))
 
-    # End of stream travels forward, and only forward.
     for channel in outputs:
-        # TODO (Task 2.2): close `channel` with `kpn_close`. Add the call to
-        # `done`.
+        # TODO (Task 2.2): Emit `kpn_close` for `channel` in `done`.
         raise NotImplementedError("Task 2.2: 'kpn_close' is not called")
     done.add_op(llvm.ReturnOp())
 
@@ -293,10 +291,11 @@ def _lower_process(process: ProcessOp, observed: bool) -> llvm.FuncOp:
 
 
 def _lower_region(region: RegionOp, names: list[llvm.GlobalOp]) -> llvm.FuncOp:
-    """A region becomes the entry point that wires the graph up and runs it.
-    Its own ports belong to the caller, so they arrive as arguments; only the
-    channels between the processes are created here. A recorded instance is
-    spawned under a name, whose string is appended to `names`.
+    """Lower a region to the function that connects and runs the graph.
+
+    The caller supplies channels for the region's ports. The entry point
+    creates the channels between processes and adds each observed instance's
+    name to `names` as a string constant.
     """
     ports = region.body.block.args
     entry = Block(arg_types=[PTR] * len(ports))
@@ -331,32 +330,27 @@ def _lower_region(region: RegionOp, names: list[llvm.GlobalOp]) -> llvm.FuncOp:
             body = llvm.AddressOfOp(f"{callee}_body", PTR)
             entry.add_op(body)
             if not _recorded(op):
-                # TODO (Task 2.3): register the process with `kpn_spawn`: its
-                # function `body` and its `context`. Add the call to `entry`.
+                # TODO (Task 2.3): Emit `kpn_spawn` in `entry` with the `body`
+                # and `context` pointers.
                 raise NotImplementedError("Task 2.3: 'kpn_spawn' is not called")
             else:
-                # TODO (Task 3.4): register a recorded instance under a name,
-                # with `kpn_spawn_named`.
-                #   - The name is a string constant: make one with `_string`,
-                #     called `kpn_node_<n>` for the n-th one, holding
-                #     `_label(op)`, and append it to `names`.
-                #   - Take its address the way `body` above is taken.
-                #   - `kpn_spawn_named` takes the name after the other two.
+                # TODO (Task 3.4): Build the name argument for `kpn_spawn_named`.
+                # Use `_string` to create a `kpn_node_<n>` global holding
+                # `_label(op)`, with `n` set to the next index in `names`. Append
+                # the global to `names` and get its address with `llvm.AddressOfOp`.
+                # In `entry`, emit `kpn_spawn_named` with `body`, `context`, and
+                # the name address, in that order.
                 raise NotImplementedError("Task 3.4: 'kpn_spawn_named' is not called")
 
-    # Zero asks the runtime to choose, which is where both halves of the answer
-    # are: it counts the spawned processes for itself, and only it knows how
-    # many cores are underneath them.
+    # A `workers` value of zero lets the runtime use the smaller of the task
+    # and CPU counts.
     workers = _const(0, i32)
-    # TODO (Task 2.4): run the graph with `kpn_run` on `workers` threads. Add
-    # `workers` and the call to `entry`.
+    # TODO (Task 2.4): Add `workers` to `entry`, then emit `kpn_run` with that count.
     raise NotImplementedError("Task 2.4: 'kpn_run' is not called")
     entry.add_op(llvm.ReturnOp())
 
-    # The graph's own ports become indistinguishable pointers, so their shapes
-    # are written down before they are lost. A later pass generating a host --
-    # one that reads a file into the graph and writes the results out -- reads
-    # its channel count, their direction and their token size from here.
+    # Record the input and output token sizes for `llvm-add-file-host`, which
+    # uses the two lists to create one file source or sink per port.
     input_count = len(region.function_type.inputs)
     return llvm.FuncOp(
         _entry_name(region),
