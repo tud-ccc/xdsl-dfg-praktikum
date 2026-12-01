@@ -17,7 +17,7 @@ LIBRARY_NAME = "libkpn_runtime.so"
 
 
 def runtime_root() -> Path:
-    return Path(str(files("xdsl_dfg") / "_runtime"))
+    return Path(str(files("xdsl_eti") / "_runtime"))
 
 
 def include_dir() -> Path:
@@ -49,9 +49,9 @@ def link_flags() -> list[str]:
 
 
 def rebuild() -> None:
-    import xdsl_dfg
+    import xdsl_eti
 
-    hook = getattr(xdsl_dfg.__loader__, "rebuild", None)
+    hook = getattr(xdsl_eti.__loader__, "rebuild", None)
     if hook is None:
         raise RuntimeError(
             "rebuild() needs an editable install; run `pip install -e .` to "

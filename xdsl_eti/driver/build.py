@@ -16,16 +16,16 @@ from xdsl.passes import ModulePass
 from xdsl.printer import Printer
 from xdsl.transforms import get_all_passes
 
-from xdsl_dfg.dialects.dfg import DFG
-from xdsl_dfg.dialects.dfg.transforms.bufferize import DFGBufferizePass
-from xdsl_dfg.dialects.linalg import install as install_linalg_indexing_maps
-from xdsl_dfg.dialects.llvm import AddFileHostPass
-from xdsl_dfg.transforms.convert_arith_to_llvm import ConvertArithToLLVMPass
-from xdsl_dfg.transforms.convert_cf_to_llvm import ConvertCfToLLVMPass
-from xdsl_dfg.transforms.convert_dfg_to_llvm import ConvertDFGToLLVMPass
-from xdsl_dfg.transforms.convert_memref_to_llvm import ConvertMemRefToLLVMPass
-from xdsl_dfg.transforms.lower_dfg_to_llvm import LowerDFGToLLVMPass
-from xdsl_dfg.runtime.kpn_runtime import compile_flags, link_flags
+from xdsl_eti.dialects.dfg import DFG
+from xdsl_eti.dialects.dfg.transforms.bufferize import DFGBufferizePass
+from xdsl_eti.dialects.linalg import install as install_linalg_indexing_maps
+from xdsl_eti.dialects.llvm import AddFileHostPass
+from xdsl_eti.transforms.convert_arith_to_llvm import ConvertArithToLLVMPass
+from xdsl_eti.transforms.convert_cf_to_llvm import ConvertCfToLLVMPass
+from xdsl_eti.transforms.convert_dfg_to_llvm import ConvertDFGToLLVMPass
+from xdsl_eti.transforms.convert_memref_to_llvm import ConvertMemRefToLLVMPass
+from xdsl_eti.transforms.lower_dfg_to_llvm import LowerDFGToLLVMPass
+from xdsl_eti.runtime.kpn_runtime import compile_flags, link_flags
 
 __all__ = [
     "DEFAULT_PIPELINE",

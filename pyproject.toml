@@ -3,7 +3,7 @@ requires = ["scikit-build-core>=1.0,<2"]
 build-backend = "scikit_build_core.build"
 
 [project]
-name = "xdsl-dfg"
+name = "xdsl-eti"
 version = "0.1.0"
 description = "xDSL reimplementation of the dfg dialect from LAKSA for describing dataflow MoC"
 requires-python = ">=3.12"
@@ -14,13 +14,13 @@ dependencies = ["xdsl>=0.69", "argcomplete>=3,<4"]
 test = ["pytest"]
 
 [project.scripts]
-xdsl-dfg = "xdsl_dfg.driver.cli:main"
+xdsl-eti = "xdsl_eti.driver.cli:main"
 
 [tool.scikit-build]
 cmake.source-dir = "runtime"
 cmake.version = ">=3.20"
-wheel.packages = ["xdsl_dfg"]
-wheel.install-dir = "xdsl_dfg/_runtime"
+wheel.packages = ["xdsl_eti"]
+wheel.install-dir = "xdsl_eti/_runtime"
 build-dir = "build/{wheel_tag}"
 editable.rebuild = true
 editable.verbose = false

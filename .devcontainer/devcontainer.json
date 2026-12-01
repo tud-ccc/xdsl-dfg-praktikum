@@ -1,11 +1,11 @@
 {
-    "name": "xdsl-dfg",
+    "name": "xdsl-eti-praktikum",
     "build": {
         "dockerfile": "Dockerfile"
     },
     "remoteUser": "vscode",
     "containerEnv": {
-        "SKBUILD_BUILD_DIR": "/home/vscode/.cache/xdsl-dfg/build/{wheel_tag}"
+        "SKBUILD_BUILD_DIR": "/home/vscode/.cache/xdsl-eti/build/{wheel_tag}"
     },
     "postCreateCommand": "bash .devcontainer/post-create.sh",
     "customizations": {

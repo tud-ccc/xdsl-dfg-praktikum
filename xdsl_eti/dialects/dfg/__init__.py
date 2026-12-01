@@ -1,3 +1,5 @@
+"""Part 2 — DFG."""
+
 from xdsl.ir import Dialect
 
 from .ops import (

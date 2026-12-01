@@ -9,7 +9,7 @@ from pathlib import Path
 
 import argcomplete
 
-from xdsl_dfg.driver.build import (
+from xdsl_eti.driver.build import (
     DEFAULT_PIPELINE,
     DFG_PASSES,
     PASSES,
@@ -21,7 +21,7 @@ from xdsl_dfg.driver.build import (
     parse,
     render,
 )
-from xdsl_dfg.target.dfg_to_dot import translate_dfg_to_dot
+from xdsl_eti.target.dfg_to_dot import translate_dfg_to_dot
 
 __all__ = ["main"]
 
@@ -48,7 +48,7 @@ class _HelpFormatter(argparse.HelpFormatter):
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="xdsl-dfg",
+        prog="xdsl-eti",
         description="Compile dfg dialect programs.",
         formatter_class=_HelpFormatter,
     )
@@ -171,10 +171,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         return _run_build(args)
     except NotImplementedError as err:
-        print(f"xdsl-dfg: {_describe(err)}", file=sys.stderr)
+        print(f"xdsl-eti: {_describe(err)}", file=sys.stderr)
         return 2
     except (ValueError, FileNotFoundError) as err:
-        print(f"xdsl-dfg: {_describe(err)}", file=sys.stderr)
+        print(f"xdsl-eti: {_describe(err)}", file=sys.stderr)
         return 1
 
 

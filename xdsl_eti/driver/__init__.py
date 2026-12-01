@@ -1,4 +1,4 @@
-from xdsl_dfg.driver.build import (
+from xdsl_eti.driver.build import (
     PASSES,
     PIPELINES,
     compile_llvm_ir,
@@ -8,7 +8,7 @@ from xdsl_dfg.driver.build import (
     parse,
     render,
 )
-from xdsl_dfg.driver.cli import main
+from xdsl_eti.driver.cli import main
 
 __all__ = [
     "PASSES",

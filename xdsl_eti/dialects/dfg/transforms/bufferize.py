@@ -28,7 +28,7 @@ from xdsl.pattern_rewriter import (
 )
 from xdsl.rewriter import InsertPoint, Rewriter
 
-from xdsl_dfg.dialects.dfg.ops import (
+from xdsl_eti.dialects.dfg.ops import (
     ChannelOp,
     InstantiateOp,
     LoopOp,
