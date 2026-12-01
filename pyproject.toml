@@ -5,10 +5,10 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "xdsl-eti"
 version = "0.1.0"
-description = "xDSL reimplementation of the dfg dialect from LAKSA for describing dataflow MoC"
+description = "Brainfuck and dataflow graph compiler exercises with xDSL"
 requires-python = ">=3.12"
 authors = [{ name = "Jiahong Bi", email = "jiahong.bi@icloud.com" }]
-dependencies = ["xdsl>=0.69", "argcomplete>=3,<4"]
+dependencies = ["xdsl[llvm]==0.69.0", "argcomplete>=3,<4"]
 
 [project.optional-dependencies]
 test = ["pytest"]

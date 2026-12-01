@@ -291,7 +291,7 @@ class RegionOp(_DFGNodeOp):
 
     From the repository root, print the module and check the region's ports.
 
-        xdsl-eti build --emit ir examples/dfg/arithmetic/arith.mlir
+        xdsl-eti build --dialect dfg --emit ir examples/dfg/arithmetic/arith.mlir
     """
 
     name = "dfg.region"

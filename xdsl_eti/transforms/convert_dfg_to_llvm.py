@@ -8,7 +8,7 @@ in `_lower_region` as examples. The `RUNTIME` table and
 
 Build the arithmetic graph from the repository root.
 
-    xdsl-eti build examples/dfg/arithmetic/arith.mlir
+    xdsl-eti build --dialect dfg examples/dfg/arithmetic/arith.mlir
 
 Put an `input.bin` containing binary `f32` values in `examples/dfg/arithmetic`,
 then run `./arith` there. Check that `output.bin` contains the result of
