@@ -1,8 +1,11 @@
 .cache
 .pytest*
-.vscode
+.vscode/*
+!.vscode/settings.json
 
 build
 dist
+.venv/
+bench/
 *.egg-info
 __pycache__
