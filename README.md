@@ -31,8 +31,13 @@ clang, CMake, Boost, Graphviz and xDSL; nothing is installed system-wide.
    xdsl-dfg build examples/arithmetic/arith.mlir
    ```
 
-   Inside `pixi shell`, tab completion for `xdsl-dfg` is enabled automatically
-   (bash and zsh).
+   In bash, tab completion for `xdsl-dfg` is enabled automatically inside
+   `pixi shell`. In zsh, `pixi shell` cannot enable it; activate the environment
+   in your current shell instead (this also works for bash):
+
+   ```bash
+   eval "$(pixi shell-hook)"
+   ```
 
    Alternatively, run single commands without entering the shell, e.g.
    `pixi run xdsl-dfg --help`.
