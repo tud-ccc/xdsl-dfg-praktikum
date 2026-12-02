@@ -61,3 +61,6 @@ CXX = "clang++"
 # Lab machines often set LD_LIBRARY_PATH to the host lib dir; the conda linker
 # then picks up host glibc stubs (undefined reference to dladdr@GLIBC_2.2.5).
 LD_LIBRARY_PATH = ""
+
+[tool.pixi.activation]
+scripts = ["scripts/pixi-activate.sh"]
