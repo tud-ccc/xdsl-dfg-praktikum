@@ -28,3 +28,33 @@ editable.verbose = false
 [tool.black]
 line-length = 88
 target-version = ["py312"]
+
+# --- pixi environment (alternative to the devcontainer) ---------------------
+# Usage: `pixi install`, then `pixi shell` (or `pixi run xdsl-dfg ...`).
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-arm64", "osx-64"]
+
+[tool.pixi.dependencies]
+python = "3.12.*"
+clang = ">=18"
+clangxx = ">=18"
+cmake = ">=3.20"
+ninja = "*"
+libboost-devel = ">=1.74"
+graphviz = "*"
+scikit-build-core = "==1.0.3"
+pip = "*"
+
+[tool.pixi.pypi-dependencies]
+xdsl = { version = "==0.69.0", extras = ["llvm"] }
+xdsl-dfg = { path = ".", editable = true }
+
+[tool.pixi.pypi-options]
+# Lets scikit-build-core rebuild the C++ runtime on import (editable.rebuild).
+no-build-isolation = ["xdsl-dfg"]
+
+[tool.pixi.activation.env]
+CC = "clang"
+CXX = "clang++"
