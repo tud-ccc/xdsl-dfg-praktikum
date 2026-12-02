@@ -36,6 +36,17 @@ clang, CMake, Boost, Graphviz and xDSL; nothing is installed system-wide.
 
 ### VS Code
 
-Run "Python: Select Interpreter" and choose `.pixi/envs/default/bin/python`.
-Alternatively, start VS Code from inside `pixi shell` (`code .`) so that its
-terminals inherit the environment.
+Always start VS Code from inside the pixi environment:
+
+```bash
+pixi shell
+code .
+```
+
+VS Code and its integrated terminals then inherit the environment. Then run
+"Python: Select Interpreter" and choose `.pixi/envs/default/bin/python`.
+
+Do not open VS Code from the desktop/start menu and only select the interpreter:
+the environment would not be activated, and building may fail with errors such as
+`undefined reference to dladdr@GLIBC_2.2.5`. If VS Code is already running, close
+all its windows first, otherwise `code .` reuses the existing, non-activated instance.
