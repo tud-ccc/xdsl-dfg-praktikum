@@ -11,12 +11,12 @@ from xdsl.transforms.convert_linalg_to_loops import ConvertLinalgToLoopsPass
 from xdsl.transforms.convert_scf_to_cf import ConvertScfToCf
 from xdsl.transforms.lower_affine import LowerAffinePass
 
-from xdsl_dfg.dialects.dfg.transforms.bufferize import DFGBufferizePass
-from xdsl_dfg.dialects.llvm import AddFileHostPass
-from xdsl_dfg.transforms.convert_arith_to_llvm import ConvertArithToLLVMPass
-from xdsl_dfg.transforms.convert_cf_to_llvm import ConvertCfToLLVMPass
-from xdsl_dfg.transforms.convert_dfg_to_llvm import ConvertDFGToLLVMPass
-from xdsl_dfg.transforms.convert_memref_to_llvm import ConvertMemRefToLLVMPass
+from xdsl_eti.dialects.dfg.transforms.bufferize import DFGBufferizePass
+from xdsl_eti.dialects.llvm import AddFileHostPass
+from xdsl_eti.transforms.convert_arith_to_llvm import ConvertArithToLLVMPass
+from xdsl_eti.transforms.convert_cf_to_llvm import ConvertCfToLLVMPass
+from xdsl_eti.transforms.convert_dfg_to_llvm import ConvertDFGToLLVMPass
+from xdsl_eti.transforms.convert_memref_to_llvm import ConvertMemRefToLLVMPass
 
 
 class LowerDFGToLLVMPass(ModulePass):

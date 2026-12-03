@@ -1,4 +1,4 @@
-# xdsl-dfg
+# xdsl-eti
 
 xDSL reimplementation of the `dfg` dialect for describing dataflow models of computation.
 
@@ -22,20 +22,20 @@ clang, CMake, Boost, Graphviz and xDSL; nothing is installed system-wide.
    pixi install
    ```
 
-   This also builds the C++ runtime and installs `xdsl-dfg` in editable mode.
+   This also builds the C++ runtime and installs `xdsl-eti` in editable mode.
 
 3. Enter the environment:
 
    ```bash
    pixi shell
-   xdsl-dfg build examples/arithmetic/arith.mlir
+   xdsl-eti run --dialect bf examples/bf/helloworld.bf
    ```
 
-   In bash, tab completion for `xdsl-dfg` is enabled automatically inside
+   In bash, tab completion for `xdsl-eti` is enabled automatically inside
    `pixi shell`.
 
    Alternatively, run single commands without entering the shell, e.g.
-   `pixi run xdsl-dfg --help`.
+   `pixi run xdsl-eti --help`.
 
 ### VS Code
 

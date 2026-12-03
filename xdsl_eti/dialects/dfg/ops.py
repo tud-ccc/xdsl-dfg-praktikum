@@ -285,23 +285,23 @@ class RegionOp(_DFGNodeOp):
     A module-level symbol that defines a dataflow graph with ports, channels,
     and process instances.
 
-    TODO (Task 1): Complete `RegionOp` using `ProcessOp` as a reference.
+    TODO (Part 2, Task 1): Complete `RegionOp` using `ProcessOp` as a reference.
     The provided `parse` and `print` methods show which fields and constructor
     arguments the operation needs.
 
-    From the repository root, run
-    `xdsl-dfg build examples/arithmetic/arith.mlir --emit ir` and check that it
-    prints the module, including the `dfg.region` and its ports.
+    From the repository root, print the module and check the region's ports.
+
+        xdsl-eti build --dialect dfg --emit ir examples/dfg/arithmetic/arith.mlir
     """
 
     name = "dfg.region"
 
-    # TODO (Task 1.1): Declare the traits for a module-level symbol that is
-    # isolated from above and whose body has no required terminator.
+    # TODO (Part 2, Task 1.1): Declare the traits for a module-level symbol
+    # isolated from above with no required terminator in its body.
     # Omit the process canonicalization trait.
     traits = traits_def()
 
-    # TODO (Task 1.2): Declare the properties `sym_name` and `function_type`,
+    # TODO (Part 2, Task 1.2): Declare the properties `sym_name` and `function_type`,
     # and the region `body`.
 
     def __init__(
@@ -310,17 +310,17 @@ class RegionOp(_DFGNodeOp):
         function_type: FunctionType,
         region: Region | None = None,
     ):
-        # TODO (Task 1.3): Build the operation. If `sym_name` is a `str`, convert
-        # it to `StringAttr`. If `region` is None, create a region with one entry
-        # block argument per port in `function_type`, with inputs first.
-        raise NotImplementedError("Task 1.3: 'dfg.region' cannot be built yet")
+        # TODO (Part 2, Task 1.3): Convert a string name to `StringAttr`.
+        # Build the operation. If `region` is None, create a region with one
+        # entry block argument per port in `function_type`, with inputs first.
+        raise NotImplementedError("Part 2, Task 1.3: 'dfg.region' cannot be built yet")
 
     @property
     def _port_values(self) -> Sequence[SSAValue]:
-        # TODO (Task 1.4): Return the entry block arguments in port order,
+        # TODO (Part 2, Task 1.4): Return the entry block arguments in port order,
         # with inputs first.
         # `_DFGNodeOp` derives `input_ports` and `output_ports` from them.
-        raise NotImplementedError("Task 1.4: 'dfg.region' has no port values yet")
+        raise NotImplementedError("Part 2, Task 1.4: 'dfg.region' has no port values yet")
 
     @classmethod
     def parse(cls, parser: Parser) -> RegionOp:
@@ -390,9 +390,9 @@ class RegionOp(_DFGNodeOp):
         )
 
     def verify_(self) -> None:
-        # TODO (Task 1.5): Check the ports with `_verify_node_ports` and raise
+        # TODO (Part 2, Task 1.5): Check the ports with `_verify_node_ports` and raise
         # `VerifyException` for an empty body. `dfg.loop` belongs to `dfg.process`.
-        raise NotImplementedError("Task 1.5: 'dfg.region' is not verified yet")
+        raise NotImplementedError("Part 2, Task 1.5: 'dfg.region' is not verified yet")
 
 
 @irdl_op_definition

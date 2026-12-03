@@ -262,13 +262,13 @@ void kpn_push(kpn_chan* ch, void* token)
 
 void kpn_fire_begin(void)
 {
-    // TODO (Task 3.5): Use `current_node()` to get the calling process's node.
+    // TODO (Part 2, Task 3.5): Use `current_node()` to get the calling process's node.
     // Return if it is `nullptr`. Store `now()` in `begin` and set `in_firing`.
 }
 
 void kpn_fire_end(void)
 {
-    // TODO (Task 3.5): Return if there is no current node or `in_firing` is false.
+    // TODO (Part 2, Task 3.5): Return if there is no current node or `in_firing` is false.
     // Add the elapsed time since `begin` to `busy`, increment `firings`, and
     // clear `in_firing`. If `g_profile` is set, append the start and end times
     // to `log`.

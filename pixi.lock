@@ -5695,7 +5695,7 @@ packages:
   size: 388749
   timestamp: 1795494333013
 - pypi: ./
-  name: xdsl-dfg
+  name: xdsl-eti
   requires_dist:
   - xdsl>=0.69
   - argcomplete>=3,<4

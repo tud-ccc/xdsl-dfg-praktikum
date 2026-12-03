@@ -1,23 +1,25 @@
 """
 Lower the dfg dialect to the llvm dialect and emit calls to the KPN runtime.
 
-TODO (Task 2): Replace each `raise` at a `TODO (Task 2.x)` with the missing
-runtime call. Use `kpn_pull`, `kpn_token_alloc`, and `kpn_token_free` in
-`_lower_process` and `kpn_chan_create` in `_lower_region` as examples. See
-`RUNTIME` and `runtime/include/kpn_runtime.h` for the signatures.
+TODO (Part 2, Task 2): Emit the missing runtime calls. Use `kpn_pull`,
+`kpn_token_alloc`, and `kpn_token_free` in `_lower_process` and `kpn_chan_create`
+in `_lower_region` as examples. The `RUNTIME` table and
+`runtime/include/kpn_runtime.h` give the signatures.
 
-From the repository root, run `xdsl-dfg build examples/arithmetic/arith.mlir`.
-Put an `input.bin` containing binary `f32` values in `examples/arithmetic`,
+Build the arithmetic graph from the repository root.
+
+    xdsl-eti build --dialect dfg examples/dfg/arithmetic/arith.mlir
+
+Put an `input.bin` containing binary `f32` values in `examples/dfg/arithmetic`,
 then run `./arith` there. Check that `output.bin` contains the result of
 `(2*x + x*x) + (0 - x)` for each input `x`.
 
-TODO (Task 3): Use `dfg.observe` to record an instance when the attribute is
+TODO (Part 2, Task 3): Use `dfg.observe` to record an instance when the attribute is
 present on its `dfg.instantiate`, its `dfg.process`, or its enclosing
 `dfg.region`. Register observed instances with `kpn_spawn_named` and use
 `kpn_spawn` for unobserved instances. Bracket each observed firing with
-`kpn_fire_begin` and `kpn_fire_end`. Task 3.1 enables attribute lookup. The
-remaining `TODO (Task 3.x)` markers are in this file and in
-`runtime/src/kpn_runtime.cpp`.
+`kpn_fire_begin` and `kpn_fire_end`. Complete the C++ probes in
+`runtime/src/kpn_runtime.cpp` and rebuild the runtime.
 
 Rebuild and rerun `./arith` with the same input. Check that `output.bin` matches
 the uninstrumented result and that the summary on stderr reports the firing
@@ -47,7 +49,7 @@ from xdsl.passes import ModulePass
 from xdsl.rewriter import InsertPoint, Rewriter
 from xdsl.traits import SymbolTable
 
-from xdsl_dfg.dialects.dfg.ops import (
+from xdsl_eti.dialects.dfg.ops import (
     ChannelOp,
     InstantiateOp,
     LoopOp,
@@ -56,7 +58,7 @@ from xdsl_dfg.dialects.dfg.ops import (
     PushOp,
     RegionOp,
 )
-from xdsl_dfg.dialects.dfg.types import InputType, OutputType
+from xdsl_eti.dialects.dfg.types import InputType, OutputType
 
 PTR = llvm.LLVMPointerType()
 VOID = llvm.LLVMVoidType()
@@ -128,7 +130,7 @@ def _string(name: str, text: str) -> llvm.GlobalOp:
 
 
 def _recorded(instance: InstantiateOp) -> bool:
-    # TODO (Task 3.1): Check for `OBSERVE` on the instance, its callee, or its
+    # TODO (Part 2, Task 3.1): Check for `OBSERVE` on the instance, its callee, or its
     # enclosing region. Use `SymbolTable.lookup_symbol` to find the callee and
     # `parent_op` to find the region.
     return False
@@ -148,10 +150,10 @@ def _declare_runtime(module: ModuleOp, observed: bool) -> None:
     }
     wanted = dict(RUNTIME)
     if observed:
-        # TODO (Task 3.2): Add `kpn_spawn_named`, `kpn_fire_begin`, and
+        # TODO (Part 2, Task 3.2): Add `kpn_spawn_named`, `kpn_fire_begin`, and
         # `kpn_fire_end` to `wanted`. Use the signatures in
         # `runtime/include/kpn_runtime.h` and the format used by `RUNTIME`.
-        raise NotImplementedError("Task 3.2: the observing functions are not declared")
+        raise NotImplementedError("Part 2, Task 3.2: the observing functions are not declared")
     missing = [
         llvm.FuncOp(
             name,
@@ -220,9 +222,9 @@ def _lower_process(process: ProcessOp, observed: bool) -> llvm.FuncOp:
     # Cast the token pointer to the shaped type for buffer tokens. For scalar
     # tokens, load the value from the pointer.
     if observed:
-        # TODO (Task 3.3): Emit `kpn_fire_begin` at the start of `work`, after
+        # TODO (Part 2, Task 3.3): Emit `kpn_fire_begin` at the start of `work`, after
         # the input pulls in `guard`.
-        raise NotImplementedError("Task 3.3: 'kpn_fire_begin' is not called")
+        raise NotImplementedError("Part 2, Task 3.3: 'kpn_fire_begin' is not called")
 
     raw_token: dict[SSAValue, SSAValue] = {}
     pulled_by_port: dict[SSAValue, SSAValue] = {}
@@ -260,8 +262,8 @@ def _lower_process(process: ProcessOp, observed: bool) -> llvm.FuncOp:
                 fresh = llvm.CallOp("kpn_token_alloc", size, return_type=PTR)
                 work.add_ops([size, fresh, llvm.StoreOp(op.token, fresh.results[0])])
                 token = fresh.results[0]
-            # TODO (Task 2.1): Emit `kpn_push` in `work` with `channel` and `token`.
-            raise NotImplementedError("Task 2.1: 'kpn_push' is not called")
+            # TODO (Part 2, Task 2.1): Emit `kpn_push` in `work` with `channel` and `token`.
+            raise NotImplementedError("Part 2, Task 2.1: 'kpn_push' is not called")
             op.erase()
         else:
             work.add_op(op)
@@ -272,14 +274,14 @@ def _lower_process(process: ProcessOp, observed: bool) -> llvm.FuncOp:
         if view not in pushed:
             work.add_op(llvm.CallOp("kpn_token_free", raw_token[port]))
     if observed:
-        # TODO (Task 3.3): Emit `kpn_fire_end` at the end of `work`, before the
+        # TODO (Part 2, Task 3.3): Emit `kpn_fire_end` at the end of `work`, before the
         # branch back to `guard`.
-        raise NotImplementedError("Task 3.3: 'kpn_fire_end' is not called")
+        raise NotImplementedError("Part 2, Task 3.3: 'kpn_fire_end' is not called")
     work.add_op(llvm.BrOp(guard))
 
     for channel in outputs:
-        # TODO (Task 2.2): Emit `kpn_close` for `channel` in `done`.
-        raise NotImplementedError("Task 2.2: 'kpn_close' is not called")
+        # TODO (Part 2, Task 2.2): Emit `kpn_close` for `channel` in `done`.
+        raise NotImplementedError("Part 2, Task 2.2: 'kpn_close' is not called")
     done.add_op(llvm.ReturnOp())
 
     return llvm.FuncOp(
@@ -330,23 +332,23 @@ def _lower_region(region: RegionOp, names: list[llvm.GlobalOp]) -> llvm.FuncOp:
             body = llvm.AddressOfOp(f"{callee}_body", PTR)
             entry.add_op(body)
             if not _recorded(op):
-                # TODO (Task 2.3): Emit `kpn_spawn` in `entry` with the `body`
+                # TODO (Part 2, Task 2.3): Emit `kpn_spawn` in `entry` with the `body`
                 # and `context` pointers.
-                raise NotImplementedError("Task 2.3: 'kpn_spawn' is not called")
+                raise NotImplementedError("Part 2, Task 2.3: 'kpn_spawn' is not called")
             else:
-                # TODO (Task 3.4): Build the name argument for `kpn_spawn_named`.
+                # TODO (Part 2, Task 3.4): Build the name argument for `kpn_spawn_named`.
                 # Use `_string` to create a `kpn_node_<n>` global holding
                 # `_label(op)`, with `n` set to the next index in `names`. Append
                 # the global to `names` and get its address with `llvm.AddressOfOp`.
                 # In `entry`, emit `kpn_spawn_named` with `body`, `context`, and
                 # the name address, in that order.
-                raise NotImplementedError("Task 3.4: 'kpn_spawn_named' is not called")
+                raise NotImplementedError("Part 2, Task 3.4: 'kpn_spawn_named' is not called")
 
     # A `workers` value of zero lets the runtime use the smaller of the task
     # and CPU counts.
     workers = _const(0, i32)
-    # TODO (Task 2.4): Add `workers` to `entry`, then emit `kpn_run` with that count.
-    raise NotImplementedError("Task 2.4: 'kpn_run' is not called")
+    # TODO (Part 2, Task 2.4): Add `workers` to `entry`, then emit `kpn_run` with that count.
+    raise NotImplementedError("Part 2, Task 2.4: 'kpn_run' is not called")
     entry.add_op(llvm.ReturnOp())
 
     # Record the input and output token sizes for `llvm-add-file-host`, which

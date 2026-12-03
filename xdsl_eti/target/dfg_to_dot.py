@@ -13,8 +13,8 @@ from collections.abc import Sequence
 from xdsl.dialects.builtin import ModuleOp
 from xdsl.ir import SSAValue
 
-from xdsl_dfg.dialects.dfg.ops import ChannelOp, InstantiateOp, RegionOp
-from xdsl_dfg.dialects.dfg.types import OutputType
+from xdsl_eti.dialects.dfg.ops import ChannelOp, InstantiateOp, RegionOp
+from xdsl_eti.dialects.dfg.types import OutputType
 
 __all__ = ["translate_dfg_to_dot"]
 

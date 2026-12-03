@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+samples=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+
+cli=xdsl-eti
+if ! command -v "$cli" >/dev/null 2>&1; then
+    cli="$samples/../../.venv/bin/xdsl-eti"
+    if [[ ! -x "$cli" ]]; then
+        printf '%s\n' 'Install xdsl-eti with python -m pip install -e . from the repository root.' >&2
+        exit 1
+    fi
+fi
+
+for sample in mandelbrot helloworld; do
+    source_file="$samples/$sample.bf"
+    output_dir="bench/$sample"
+    mkdir -p "$output_dir"
+
+    "$cli" build --dialect bf --emit ir --generic -p canonicalize \
+        "$source_file" -o "$output_dir/xdsl.mlir"
+    "$cli" build --dialect bf --input-format mlir --emit c \
+        "$output_dir/xdsl.mlir" -o "$output_dir/xdsl.c"
+    "$cli" build --dialect bf --emit c --c-compiler naive \
+        "$source_file" -o "$output_dir/naive.c"
+    "$cli" build --dialect bf --emit c --c-compiler peephole \
+        "$source_file" -o "$output_dir/peephole.c"
+
+    for compiler in xdsl naive peephole; do
+        clang "$output_dir/$compiler.c" "$@" -o "$output_dir/$compiler"
+    done
+done
